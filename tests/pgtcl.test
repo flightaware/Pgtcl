@@ -278,11 +278,10 @@ test pgtcl-4.5 {get results as a list} -body {
 
     set conn [pg::connect -connlist [array get ::conninfo]]
 
-    set res [$conn exec "SELECT relname
-                           FROM Pg_class
-                          WHERE relname LIKE 'pg_%'
-                       ORDER BY relname
-                          LIMIT 5"]
+    set res [$conn exec "SELECT typname
+                           FROM pg_type
+                           ORDER BY oid
+                           LIMIT 5"]
 
     set results [pg::result $res -list]
 
@@ -292,7 +291,7 @@ test pgtcl-4.5 {get results as a list} -body {
 
     lsort $results
 
-} -result [list pg_aggregate pg_aggregate_fnoid_index pg_am pg_am_name_index pg_am_oid_index]
+} -result [list bool bytea char int8 name]
 
 
 #
@@ -304,11 +303,10 @@ test pgtcl-4.6 {get results as a list of lists} -body {
 
     set conn [pg::connect -connlist [array get ::conninfo]]
 
-    set res [$conn exec "SELECT relname, relkind
-                           FROM Pg_class
-                          WHERE relname LIKE 'pg_%'
-                       ORDER BY relname
-                          LIMIT 3"]
+    set res [$conn exec "SELECT oid, typname
+                           FROM pg_type
+                           ORDER BY oid
+                           LIMIT 3"]
 
     set results [pg::result $res -llist]
 
@@ -318,7 +316,7 @@ test pgtcl-4.6 {get results as a list of lists} -body {
 
     lsort $results
 
-} -result [list [list pg_aggregate r] [list pg_aggregate_fnoid_index i] [list pg_am r]]
+} -result [list [list 16 bool] [list 17 bytea] [list 18 char]]
 
 #
 #
@@ -329,11 +327,10 @@ test pgtcl-4.7 {get results an array with -assign} -body {
 
     set conn [pg::connect -connlist [array get ::conninfo]]
 
-    set res [$conn exec "SELECT relname, relkind
-                           FROM Pg_class
-                          WHERE relname LIKE 'pg_%'
-                       ORDER BY relname
-                          LIMIT 1"]
+    set res [$conn exec "SELECT oid, typname
+                           FROM pg_type
+                           ORDER BY oid
+                           LIMIT 1"]
 
     pg::result $res -assign ARR
 
@@ -343,7 +340,7 @@ test pgtcl-4.7 {get results an array with -assign} -body {
 
     lsort [array get ARR]
 
-} -result [lsort [list 0,relname pg_aggregate 0,relkind r]]
+} -result [lsort [list 0,oid 0,typname 16 bool]]
 
 #
 #
@@ -354,11 +351,10 @@ test pgtcl-4.8 {get results an array with -assignbyidx} -body {
 
     set conn [pg::connect -connlist [array get ::conninfo]]
 
-    set res [$conn exec "SELECT oid, relname, relkind
-                           FROM Pg_class
-                          WHERE relname LIKE 'pg_%'
-                       ORDER BY relname
-                          LIMIT 1"]
+    set res [$conn exec "SELECT oid, typname
+                           FROM pg_type
+                           ORDER BY oid
+                           LIMIT 1"]
 
     pg::result $res -assignbyidx ARR
 
@@ -368,7 +364,7 @@ test pgtcl-4.8 {get results an array with -assignbyidx} -body {
 
     lsort [array get ARR]
 
-} -result [lsort [list 2600,relname pg_aggregate 2600,relkind r]]
+} -result [lsort [list 16,typname bool]]
 
 #
 #
@@ -379,11 +375,10 @@ test pgtcl-4.9 {get results an array with -assignbyidx with appendstr} -body {
 
     set conn [pg::connect -connlist [array get ::conninfo]]
 
-    set res [$conn exec "SELECT '0', relname, relkind
-                           FROM Pg_class
-                          WHERE relname LIKE 'pg_%'
-                       ORDER BY relname
-                          LIMIT 1"]
+    set res [$conn exec "SELECT '0', oid, typname
+                           FROM pg_type
+                           ORDER BY oid
+                           LIMIT 1"]
 
     pg::result $res -assignbyidx ARR X
 
@@ -393,7 +388,7 @@ test pgtcl-4.9 {get results an array with -assignbyidx with appendstr} -body {
 
     lsort [array get ARR]
 
-} -result [lsort [list 0,relnameX pg_aggregate 0,relkindX r]]
+} -result [lsort [list 0,oidX 0,typnameX 16 bool]]
 
 #
 #
@@ -657,11 +652,10 @@ test pgtcl-6.1 {using pg_exec with params} -body {
 
     set conn [pg::connect -connlist [array get ::conninfo]]
 
-    set res [$conn exec {SELECT relname
-                           FROM Pg_class
-                          WHERE relname LIKE $1
-                       ORDER BY relname
-                          LIMIT $2} "pg_%" 5]
+    set res [$conn exec {SELECT typname
+                           FROM pg_type
+                       ORDER BY oid
+                          LIMIT $1} 5]
 
     set results [pg::result $res -list]
 
@@ -671,7 +665,7 @@ test pgtcl-6.1 {using pg_exec with params} -body {
 
     lsort $results
 
-} -result [list pg_aggregate pg_aggregate_fnoid_index pg_am pg_am_name_index pg_am_oid_index]
+} -result [list bool bytea char int8 name]
 
 
 #
@@ -684,10 +678,9 @@ test pgtcl-6.2 {using pg_exec_prepared with params} -body {
     set conn [pg::connect -connlist [array get ::conninfo]]
 
     set res [$conn exec {PREPARE test_prepare (integer)
-                          AS SELECT relname
-                           FROM Pg_class
-                          WHERE relname LIKE 'pg_%'
-                       ORDER BY relname
+                          AS SELECT typname
+                           FROM pg_type
+                       ORDER BY oid
                           LIMIT $1}]
 
     set res [pg::exec_prepared $conn test_prepare 5]
@@ -704,7 +697,7 @@ test pgtcl-6.2 {using pg_exec_prepared with params} -body {
 
     lsort $results
 
-} -result [list pg_aggregate pg_aggregate_fnoid_index pg_am pg_am_name_index pg_am_oid_index]
+} -result [list bool bytea char int8 name]
 
 #
 #
@@ -715,12 +708,11 @@ test pgtcl-6.3 {using pg_exec with named params} -body {
 
     set conn [pg::connect -connlist [array get ::conninfo]]
 
-    array set params {pattern "pg_%" limit 5}
+    array set params {limit 5}
 
-    set res [$conn exec -paramarray params {SELECT relname
-                           FROM Pg_class
-                          WHERE relname LIKE `pattern`
-                       ORDER BY relname
+    set res [$conn exec -paramarray params {SELECT typname
+                           FROM pg_type
+                       ORDER BY oid
                           LIMIT `limit`}]
 
     set results [pg::result $res -list]
@@ -731,7 +723,7 @@ test pgtcl-6.3 {using pg_exec with named params} -body {
 
     lsort $results
 
-} -result [list pg_aggregate pg_aggregate_fnoid_index pg_am pg_am_name_index pg_am_oid_index]
+} -result [list bool bytea char int8 name]
 
 #
 #
@@ -742,13 +734,11 @@ test pgtcl-6.4 {using pg_exec with embedded variables} -body {
 
     set conn [pg::connect -connlist [array get ::conninfo]]
 
-    set pattern "pg_%"
     set limit 5
 
-    set res [$conn exec -variables {SELECT relname
-                           FROM Pg_class
-                          WHERE relname LIKE :pattern
-                       ORDER BY relname
+    set res [$conn exec -variables {SELECT typname
+                           FROM pg_type
+                       ORDER BY oid
                           LIMIT :limit}]
 
     set results [pg::result $res -list]
@@ -759,7 +749,7 @@ test pgtcl-6.4 {using pg_exec with embedded variables} -body {
 
     lsort $results
 
-} -result [list pg_aggregate pg_aggregate_fnoid_index pg_am pg_am_name_index pg_am_oid_index]
+} -result [list bool bytea char int8 name]
 
 #
 #
@@ -789,10 +779,9 @@ test pgtcl-6.6 {using pg_exec with statement starting with a comment} -body {
 
     set res [$conn exec {-- something about this statement here
 
-			 SELECT relname
-                           FROM Pg_class
-                          WHERE relname LIKE 'pg_%'
-                       ORDER BY relname
+			 SELECT typname
+                           FROM pg_type
+                       ORDER BY oid
                           LIMIT 5}]
 
     set results [pg::result $res -list]
@@ -803,7 +792,7 @@ test pgtcl-6.6 {using pg_exec with statement starting with a comment} -body {
 
     lsort $results
 
-} -result [list pg_aggregate pg_aggregate_fnoid_index pg_am pg_am_name_index pg_am_oid_index]
+} -result [list bool bytea char int8 name]
 
 #
 #
